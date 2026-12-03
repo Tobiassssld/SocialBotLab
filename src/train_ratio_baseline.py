@@ -4,6 +4,8 @@ import numpy as np
 from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import classification_report, confusion_matrix
+from sklearn.metrics import average_precision_score
+from model_evaluation import evaluate_predictions
 
 project_root = Path(__file__).resolve().parents[1]
 data_path = project_root / "data" / "processed" / "profile_features_labeled.csv"
@@ -83,3 +85,25 @@ print(confusion_matrix(
     y_val_pred,
     labels=["bot", "human"]
 ))
+
+print("Class order:", ratio_model.classes_)
+
+bot_index = list(ratio_model.classes_).index("bot")
+bot_scores = ratio_model.predict_proba(X_val_scaled)[:, bot_index]
+
+# y_val_binary = (y_val == "bot").astype(int)
+#
+# bot_ap = average_precision_score(
+#     y_val_binary,
+#     bot_scores
+# )
+#
+# print(bot_ap)
+
+metrics = evaluate_predictions(
+    y_val,
+    y_val_pred,
+    bot_scores
+)
+
+print("Evaluation metrics:", metrics)
