@@ -54,7 +54,7 @@ X_val_log = np.log1p(X_val)
 scaler = StandardScaler()
 
 X_train_scaled = scaler.fit_transform(X_train_log)
-# X_val_scaled = scaler.transform(X_val_log)
+X_val_scaled = scaler.transform(X_val_log)
 
 X_train_tensor = torch.from_numpy(
     X_train_scaled.astype("float32")
@@ -93,4 +93,30 @@ for batch_x, batch_y in train_loader:
     print("Features shape:", batch_x_gpu.shape)
     print("Labels shape:", batch_y_gpu.shape)
 
+    break
+
+X_val_tensor = torch.from_numpy(
+    X_val_scaled.astype("float32")
+)
+
+encoded_val_labels = (y_val == "bot").astype("int64").to_numpy(copy=True)
+
+y_val_tensor = torch.from_numpy(encoded_val_labels)
+
+val_dataset = TensorDataset(
+    X_val_tensor,
+    y_val_tensor
+)
+
+val_loader = DataLoader(
+    val_dataset,
+    batch_size=256,
+    shuffle=False
+)
+
+print("Validation dataset size:", len(val_dataset))
+
+for batch_x, batch_y in val_loader:
+    print("Validation batch features:", batch_x.shape)
+    print("Validation batch labels:", batch_y.shape)
     break

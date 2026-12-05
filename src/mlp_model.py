@@ -37,8 +37,6 @@ if __name__ == "__main__":
     optimizer.zero_grad()
     loss.backward()
 
-    optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
-
     optimizer.step()
 
     with torch.no_grad():
