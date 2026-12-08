@@ -232,3 +232,6 @@ data/*
 # Private learning notes
 notes/
 progress.md
+
+# Trained model checkpoints
+results/*.pt
