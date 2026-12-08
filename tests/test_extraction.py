@@ -5,7 +5,7 @@ import json
 import pytest
 
 from socialbotlab.data.extraction import extract_profiles
-
+from socialbotlab.data.extraction import extract_profile_features
 
 def test_extract_profiles_from_json(tmp_path):
     users = [
@@ -74,3 +74,19 @@ def test_empty_json_array_rejected(tmp_path):
         extract_profiles(input_path, output_path)
 
     assert not output_path.exists()
+
+def test_partial_profile_metrics():
+    user = {
+        "id": "u3",
+        "public_metrics": {
+            "followers_count": 30
+        }
+    }
+
+    result = extract_profile_features(user)
+
+    assert result["id"] == "u3"
+    assert result["followers_count"] == 30
+    assert result["following_count"] is None
+    assert result["tweet_count"] is None
+    assert result["listed_count"] is None

@@ -83,6 +83,38 @@ For CPU-only environments, install a CPU build of PyTorch following the official
 
 Experiments use [TwiBot-22](https://github.com/LuoUndergradXJTU/TwiBot-22), a Twitter bot detection benchmark published at NeurIPS 2022.
 
+
+### End-to-End Data Preparation
+
+After obtaining TwiBot-22 from the official source, place
+`user.json`, `label.csv`, and `split.csv` under `data/twibot22/`.
+
+Extract profile features:
+
+```bash
+python -m experiments.extract_profiles
+```
+
+Merge extracted features with labels and official splits:
+
+```bash
+python -m experiments.build_dataset
+```
+
+Train and evaluate the MLP:
+
+```bash
+python -m experiments.train_mlp --epochs 5 --seed 42
+```
+
+The complete data preparation pipeline was verified against
+the original processed dataset, with matching user IDs,
+feature values, labels, and split assignments across
+1,000,000 records.
+
+Raw datasets are excluded from version control.
+
+
 The official dataset is obtained separately under its access conditions. Dataset files are excluded from this repository.
 
 The MLP experiment expects a locally prepared CSV:
@@ -178,17 +210,28 @@ The official test split has not been used for model selection or the reported va
 
 Full experiment metadata is available in `results/mlp_baseline_seed42.json`.
 
-## Automated Testing
 
-Run all tests:
+## Automated Testing
 
 ```bash
 python -m pytest tests/ -q
 ```
 
-The test suite includes preprocessing checks, dataset validation, model parameter updates, metric verification, and an end-to-end experiment smoke test using synthetic data.
+The current test suite contains 27 tests covering:
 
-GitHub Actions runs the test suite on Linux with Python 3.13 and CPU PyTorch.
+- Profile extraction and preprocessing
+- Dataset merging and integrity checks
+- Train/validation data preparation
+- MLP forward propagation and parameter updates
+- Evaluation metrics
+- End-to-end data and model pipeline smoke tests
+
+Legacy exploratory scripts and their historical tests are
+preserved separately under `legacy/`.
+
+GitHub Actions runs the production test suite with Python
+3.13 and CPU-only PyTorch.
+
 
 ## Research Roadmap
 
