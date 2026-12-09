@@ -63,3 +63,56 @@ def test_train_one_epoch_updates_parameters():
 def test_invalid_model_dimensions():
     with pytest.raises(ValueError, match="positive"):
         BotMLP(input_dim=0)
+
+
+def test_weighted_training_loss_normalization():
+    torch.manual_seed(7)
+
+    features = torch.randn(4, 5)
+    labels = torch.tensor([0, 0, 0, 1])
+
+    weights = torch.tensor([1.0, 3.0])
+
+    model = BotMLP()
+
+    with torch.no_grad():
+        logits = model(features)
+
+        individual_losses = (
+            -torch.log_softmax(logits, dim=1)[
+                torch.arange(len(labels)),
+                labels,
+            ]
+        )
+
+        expected_loss = (
+            individual_losses * weights[labels]
+        ).sum() / weights[labels].sum()
+
+    loader = DataLoader(
+        TensorDataset(features, labels),
+        batch_size=2,
+        shuffle=False,
+    )
+
+    criterion = nn.CrossEntropyLoss(weight=weights)
+
+    # Zero learning rate allows exact comparison with
+    # the fixed model predictions above.
+    optimizer = torch.optim.SGD(
+        model.parameters(),
+        lr=0.0,
+    )
+
+    actual_loss = train_one_epoch(
+        model=model,
+        train_loader=loader,
+        criterion=criterion,
+        optimizer=optimizer,
+        device=torch.device("cpu"),
+    )
+
+    assert actual_loss == pytest.approx(
+        expected_loss.item(),
+        rel=1e-6,
+    )

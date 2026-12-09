@@ -47,6 +47,7 @@ PROFILE_FEATURE_COLUMNS = [
 def prepare_scaled_features(
     train_df: pd.DataFrame,
     val_df: pd.DataFrame,
+    selected_features: list[str] | None = None,
 ) -> tuple[np.ndarray, np.ndarray, StandardScaler]:
     """
     Prepare profile features for model training and validation.
@@ -61,13 +62,18 @@ def prepare_scaled_features(
     Returns:
         X_train_scaled, X_val_scaled, fitted_scaler
     """
+
+    if selected_features is None:
+        selected_features = PROFILE_FEATURE_COLUMNS.copy()
+
     train_features = add_ratio_feature(train_df)
     val_features = add_ratio_feature(val_df)
 
-    X_train = train_features[PROFILE_FEATURE_COLUMNS].to_numpy(
+    X_train = train_features[selected_features].to_numpy(
         dtype=np.float64
     )
-    X_val = val_features[PROFILE_FEATURE_COLUMNS].to_numpy(
+
+    X_val = val_features[selected_features].to_numpy(
         dtype=np.float64
     )
 

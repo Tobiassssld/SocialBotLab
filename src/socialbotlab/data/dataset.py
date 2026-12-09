@@ -75,6 +75,7 @@ def build_data_loaders(
     val_df: pd.DataFrame,
     batch_size: int = 256,
     seed: int = 42,
+    selected_features: list[str] | None = None,
 ):
     """
     Prepare features and build reproducible PyTorch DataLoaders.
@@ -88,6 +89,7 @@ def build_data_loaders(
     X_train, X_val, scaler = prepare_scaled_features(
         train_df,
         val_df,
+        selected_features = selected_features
     )
 
     train_dataset = TensorDataset(
@@ -116,5 +118,7 @@ def build_data_loaders(
         shuffle=False,
         num_workers=0,
     )
+
+
 
     return train_loader, val_loader, scaler

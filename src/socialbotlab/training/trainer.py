@@ -1,4 +1,6 @@
 
+"""Training utilities for classification models."""
+
 import torch
 from torch import nn
 from torch.utils.data import DataLoader
@@ -14,13 +16,13 @@ def train_one_epoch(
     """
     Train the model for one epoch.
 
-    Returns:
-        Sample-weighted average training loss.
+    Returns the correctly normalized epoch loss.
     """
+
     model.train()
 
     total_loss = 0.0
-    total_samples = 0
+    total_normalizer = 0.0
 
     for batch_x, batch_y in train_loader:
         batch_x = batch_x.to(device)
@@ -34,12 +36,20 @@ def train_one_epoch(
         loss.backward()
         optimizer.step()
 
-        batch_size = batch_y.size(0)
+        if (
+            isinstance(criterion, nn.CrossEntropyLoss)
+            and criterion.weight is not None
+        ):
+            normalizer = float(
+                criterion.weight[batch_y].sum().item()
+            )
+        else:
+            normalizer = float(batch_y.numel())
 
-        total_loss += loss.item() * batch_size
-        total_samples += batch_size
+        total_loss += loss.item() * normalizer
+        total_normalizer += normalizer
 
-    if total_samples == 0:
+    if total_normalizer == 0:
         raise ValueError("Training DataLoader is empty.")
 
-    return total_loss / total_samples
+    return total_loss / total_normalizer

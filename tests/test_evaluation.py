@@ -3,6 +3,7 @@ import pytest
 import torch
 
 from torch.utils.data import DataLoader, TensorDataset
+from socialbotlab.evaluation.thresholds import sweep_thresholds
 
 from socialbotlab.models.mlp import BotMLP
 from socialbotlab.evaluation.metrics import (
@@ -77,4 +78,41 @@ def test_mismatched_input_lengths():
             y_true=[0, 1],
             y_pred=[0],
             bot_scores=[0.1, 0.9],
+        )
+
+
+
+def test_threshold_sweep_metrics():
+    y_true = [0, 0, 1, 1]
+    bot_scores = [0.1, 0.6, 0.4, 0.9]
+
+    results = sweep_thresholds(
+        y_true,
+        bot_scores,
+        thresholds=[0.5, 0.7],
+    )
+
+    default = results[0]
+    higher = results[1]
+
+    assert default["tp"] == 1
+    assert default["fp"] == 1
+    assert default["fn"] == 1
+    assert default["tn"] == 1
+    assert default["bot_f1"] == pytest.approx(0.5)
+
+    assert higher["tp"] == 1
+    assert higher["fp"] == 0
+    assert higher["bot_f1"] == pytest.approx(2 / 3)
+
+    # AP stays constant when only the threshold changes.
+    assert default["bot_ap"] == higher["bot_ap"]
+
+
+def test_threshold_sweep_rejects_invalid_scores():
+    with pytest.raises(ValueError, match="Bot scores"):
+        sweep_thresholds(
+            y_true=[0, 1],
+            bot_scores=[0.2, float("nan")],
+            thresholds=[0.5],
         )

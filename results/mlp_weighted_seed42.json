@@ -1,0 +1,50 @@
+{
+  "experiment": "mlp_weighted",
+  "model": "BotMLP",
+  "config": {
+    "epochs": 5,
+    "batch_size": 256,
+    "learning_rate": 0.001,
+    "seed": 42,
+    "hidden_dim": 16,
+    "device": "cuda",
+    "loss": "CrossEntropyLoss",
+    "class_weighting": "balanced",
+    "class_weights": [
+      0.5422875881195068,
+      6.411900520324707
+    ]
+  },
+  "features": [
+    "followers_count",
+    "following_count",
+    "tweet_count",
+    "listed_count",
+    "following_follower_ratio"
+  ],
+  "dataset": {
+    "train_samples": 700000,
+    "validation_samples": 200000,
+    "train_bots": 54586,
+    "validation_bots": 55913
+  },
+  "training": {
+    "loss_per_epoch": [
+      0.5055286307181677,
+      0.49543154284701013,
+      0.4934764584800016,
+      0.4921837500356964,
+      0.4912855878146745
+    ]
+  },
+  "validation": {
+    "bot_f1": 0.4971153791175176,
+    "macro_f1": 0.5532039244603834,
+    "bot_ap": 0.4109782694278267,
+    "tp": 43471,
+    "fp": 75509,
+    "fn": 12442,
+    "tn": 68578,
+    "samples": 200000
+  }
+}

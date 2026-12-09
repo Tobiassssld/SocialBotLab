@@ -8,6 +8,8 @@ from socialbotlab.data.dataset import (
     build_data_loaders,
 )
 
+from socialbotlab.models.mlp import BotMLP
+
 
 @pytest.fixture
 def sample_csv(tmp_path):
@@ -70,3 +72,45 @@ def test_invalid_labels(sample_csv):
 
     with pytest.raises(ValueError, match="Invalid labels"):
         load_train_val_splits(sample_csv)
+
+
+def test_ablation_dataloader_shapes(sample_csv):
+
+    train_df, val_df = load_train_val_splits(sample_csv)
+
+
+    selected_features = [
+        "followers_count",
+        "following_count",
+        "listed_count",
+        "following_follower_ratio",
+    ]
+
+
+    train_loader, val_loader, scaler = build_data_loaders(
+        train_df,
+        val_df,
+        batch_size=256,
+        seed=42,
+        selected_features=selected_features,
+    )
+
+
+    X_batch, y_batch = next(iter(train_loader))
+
+
+    assert X_batch.ndim == 2
+    assert X_batch.shape[1] == len(selected_features)
+    assert X_batch.shape[0] == y_batch.shape[0]
+
+    assert len(scaler.mean_) == 4
+
+    model = BotMLP(
+        input_dim=len(selected_features),
+        hidden_dim=16,
+        num_classes=2,
+    )
+
+    logits = model(X_batch)
+
+    assert logits.shape == (X_batch.shape[0], 2)

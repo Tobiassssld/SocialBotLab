@@ -1,4 +1,4 @@
-
+import pytest
 import json
 import math
 
@@ -14,7 +14,18 @@ from socialbotlab.data.dataset import (
 )
 
 
-def test_mlp_experiment_end_to_end(tmp_path):
+@pytest.mark.parametrize(
+    "class_weighting, expected_weights",
+    [
+        ("none", None),
+        ("balanced", [0.75, 1.5]),
+    ],
+)
+def test_mlp_experiment_end_to_end(
+    tmp_path,
+    class_weighting,
+    expected_weights,
+):
     """Run the full pipeline on a tiny synthetic dataset."""
 
     df = pd.DataFrame({
@@ -28,7 +39,7 @@ def test_mlp_experiment_end_to_end(tmp_path):
         ],
         "label": [
             "human", "bot", "human", "bot",
-            "human", "bot", "human", "bot",
+            "human", "human", "human", "bot",
         ],
         "followers_count": [
             10, 100, 20, 200, 30, 300, 40, 400,
@@ -56,6 +67,7 @@ def test_mlp_experiment_end_to_end(tmp_path):
         batch_size=2,
         seed=42,
         device_name="cpu",
+        class_weighting=class_weighting,
     )
 
     assert output_path.is_file()
@@ -71,6 +83,12 @@ def test_mlp_experiment_end_to_end(tmp_path):
 
     assert saved["validation"]["samples"] == 2
     assert results["validation"] == saved["validation"]
+
+    assert saved["config"]["class_weights"] == (
+        pytest.approx(expected_weights)
+        if expected_weights is not None
+        else None
+    )
 
 
 def test_raw_data_to_dataloader(tmp_path):

@@ -233,20 +233,32 @@ GitHub Actions runs the production test suite with Python
 3.13 and CPU-only PyTorch.
 
 
-## Research Roadmap
+[//]: # (## Research Roadmap)
 
-- [x] Profile feature engineering
-- [x] Initial Logistic Regression exploration
-- [x] Modular PyTorch MLP baseline
-- [x] Experiment metrics and checkpoint artifacts
-- [x] Automated CI testing
-- [ ] Class-weighted training
-- [ ] Decision-threshold analysis
-- [ ] Multi-seed evaluation
-- [ ] Feature ablation and error analysis
-- [ ] Network-based features and graph analysis
-- [ ] Textual and behavioural feature integration
-- [ ] Consolidated research comparison and reporting
+[//]: # ()
+[//]: # (- [x] Profile feature engineering)
+
+[//]: # (- [x] Initial Logistic Regression exploration)
+
+[//]: # (- [x] Modular PyTorch MLP baseline)
+
+[//]: # (- [x] Experiment metrics and checkpoint artifacts)
+
+[//]: # (- [x] Automated CI testing)
+
+[//]: # (- [ ] Class-weighted training)
+
+[//]: # (- [ ] Decision-threshold analysis)
+
+[//]: # (- [ ] Multi-seed evaluation)
+
+[//]: # (- [ ] Feature ablation and error analysis)
+
+[//]: # (- [ ] Network-based features and graph analysis)
+
+[//]: # (- [ ] Textual and behavioural feature integration)
+
+[//]: # (- [ ] Consolidated research comparison and reporting)
 
 ## Reproducibility Notes
 
