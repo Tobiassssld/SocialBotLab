@@ -235,3 +235,5 @@ progress.md
 
 # Trained model checkpoints
 results/*.pt
+results/**/*.pt
+results/**/*.joblib

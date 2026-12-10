@@ -1,0 +1,17 @@
+split,label,feature,spearman_with_tweet_count
+train,human,followers_count,0.5523480286220138
+train,human,following_count,0.42320356641268375
+train,human,listed_count,0.49817751566727353
+train,human,following_follower_ratio,-0.38573683106004786
+train,bot,followers_count,0.7687306574199588
+train,bot,following_count,0.46237413264879207
+train,bot,listed_count,0.629680752538863
+train,bot,following_follower_ratio,-0.6213484942351667
+val,human,followers_count,0.538501361253199
+val,human,following_count,0.4006163475894886
+val,human,listed_count,0.46034081084015077
+val,human,following_follower_ratio,-0.2737243015271571
+val,bot,followers_count,0.5218778104690578
+val,bot,following_count,0.36072518526838465
+val,bot,listed_count,0.3961423167057376
+val,bot,following_follower_ratio,-0.2331621037216866

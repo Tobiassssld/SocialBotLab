@@ -38,17 +38,26 @@ def predict_checkpoint_scores(
         weights_only=True,
     )
 
-    if checkpoint["feature_columns"] != list(
-        PROFILE_FEATURE_COLUMNS
+    feature_columns = checkpoint["feature_columns"]
+
+    if (
+            not isinstance(feature_columns, list)
+            or not feature_columns
+            or len(feature_columns) != len(set(feature_columns))
+            or any(
+        feature not in PROFILE_FEATURE_COLUMNS
+        for feature in feature_columns
+    )
+            or checkpoint["model_config"]["input_dim"] != len(feature_columns)
     ):
-        raise ValueError("Checkpoint feature schema mismatch.")
+        raise ValueError("Invalid checkpoint feature schema.")
 
     # Reconstruct the original preprocessing from
     # the training-fitted scaler statistics.
     features = add_ratio_feature(val_df)
 
     raw_features = features[
-        PROFILE_FEATURE_COLUMNS
+        feature_columns
     ].to_numpy(dtype=np.float64)
 
     if (
@@ -67,7 +76,7 @@ def predict_checkpoint_scores(
     )
 
     if (
-        mean.shape != (len(PROFILE_FEATURE_COLUMNS),)
+        mean.shape != (len(feature_columns),)
         or scale.shape != mean.shape
         or not np.isfinite(mean).all()
         or not np.isfinite(scale).all()

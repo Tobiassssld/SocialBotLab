@@ -1,0 +1,79 @@
+{
+  "protocol_version": 1,
+  "selection_basis": "validation_only",
+  "primary_metric": "bot_ap",
+  "secondary_metrics": [
+    "bot_f1",
+    "bot_recall",
+    "false_positive_rate"
+  ],
+  "fpr_budget_validation": 0.05,
+  "threshold_selection": "validation: grid 0.01 to 0.99 in steps of 0.01",
+  "test_policy": "one-time evaluation; never retune against test results",
+  "dataset": {
+    "path": "data/processed/profile_features_labeled.csv",
+    "sha256": "38c938a7b88ac32cad5a15d5ea74ece87db9f0e0f7432b44027609fc10abfb0b"
+  },
+  "validation_sources": [
+    {
+      "path": "results/ablation/ablation_threshold_details.csv",
+      "sha256": "cfca5da1ba582e153fa2c07d574366579eaae68b706e67a43e331214039aa5cd"
+    },
+    {
+      "path": "results/baselines/model_comparison_seed42.csv",
+      "sha256": "bccd2f8959b386c7e9fd6bcb7ca13197dc6e5925c33a3c7de0361062344266c6"
+    }
+  ],
+  "candidates": [
+    {
+      "name": "BotMLP_drop_tweet",
+      "kind": "mlp",
+      "path": "results/ablation/drop_tweet_count_seed42.pt",
+      "features": [
+        "followers_count",
+        "following_count",
+        "listed_count",
+        "following_follower_ratio"
+      ],
+      "sha256": "caabafbee1e38221ab9153fd0b76338b53c68739ac6ab0be67153cfb07c807e8",
+      "thresholds": {
+        "best_f1": 0.08,
+        "fpr_le_5pct": 0.33
+      }
+    },
+    {
+      "name": "LogisticRegression_all5",
+      "kind": "sklearn",
+      "path": "results/baselines/logisticregression_seed42.joblib",
+      "features": [
+        "followers_count",
+        "following_count",
+        "tweet_count",
+        "listed_count",
+        "following_follower_ratio"
+      ],
+      "sha256": "f1435658c560e3dee1af4e17aacb95966e5bebdac7f5e2a1e6bed3447bca0fd9",
+      "thresholds": {
+        "best_f1": 0.08,
+        "fpr_le_5pct": 0.31
+      }
+    },
+    {
+      "name": "RandomForest_all5",
+      "kind": "sklearn",
+      "path": "results/baselines/randomforest_seed42.joblib",
+      "features": [
+        "followers_count",
+        "following_count",
+        "tweet_count",
+        "listed_count",
+        "following_follower_ratio"
+      ],
+      "sha256": "04b2d4069152079bcd590192cdac8f924a99b19d30eb163d5c4d55c2f224f430",
+      "thresholds": {
+        "best_f1": 0.09,
+        "fpr_le_5pct": 0.38
+      }
+    }
+  ]
+}
