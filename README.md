@@ -1,281 +1,132 @@
-
 # SocialBotLab
 
 [![Python CI](https://github.com/Tobiassssld/SocialBotLab/actions/workflows/tests.yml/badge.svg)](https://github.com/Tobiassssld/SocialBotLab/actions/workflows/tests.yml)
 
-**A reproducible research project for social bot detection, feature engineering, and machine learning evaluation.**
+**A reproducible, profile-based social bot detection study using TwiBot-22.**
 
-SocialBotLab investigates how different categories of user information contribute to automated social bot detection. The current implementation establishes a profile-feature baseline on TwiBot-22, with a modular PyTorch training pipeline, validation metrics, automated tests, and experiment artifacts.
+SocialBotLab studies how user-profile features, model choice, and decision thresholds affect social bot detection. The project includes a PyTorch multilayer perceptron (MLP), logistic regression and random forest baselines, multi-seed ablation experiments, class-imbalance analysis, feature diagnostics, and a validation-frozen evaluation on the official test split.
 
-The longer-term research scope includes behavioural, textual, and network-based features, model comparison, ablation studies, and error analysis.
+The current study uses **five numerical profile-derived features**. Textual, behavioural, and graph-based detectors are outside the implemented model scope.
 
-## Current Implementation
+## Key findings
 
-- Profile-based feature extraction and engineering
-- Logistic Regression exploratory baselines (legacy scripts)
-- PyTorch MLP classification baseline
-- Train-only StandardScaler fitting to prevent validation leakage
-- Official TwiBot-22 train/validation splits
-- Bot F1, Macro F1, Average Precision, and confusion matrix
-- Configurable MLP training through a command-line interface
-- Experiment results and model checkpoint generation
-- Automated unit and end-to-end smoke tests with GitHub Actions
+- **Feature ablation (five MLP seeds):** dropping `tweet_count` increased validation Bot Average Precision (AP) by **+0.004686** on average (sample SD of paired differences: **0.001547**), while decreasing the best validation Bot F1 by **0.003411** on average. Ranking and operating-point metrics therefore tell different stories.
+- **Distribution diagnostics:** median `tweet_count` changed from **6,820 to 1,229** for humans and from **166 to 404** for bots between the official train and validation splits. This is a descriptive finding; it does not establish a causal mechanism for the ablation results.
+- **Model comparison (seed 42, validation):** dropping `tweet_count` improved the MLP's AP from **0.412743 to 0.418007**. In the same single-seed comparison, dropping it reduced AP for logistic regression and random forest.
+- **Official test (models and thresholds frozen beforehand):** logistic regression achieved the highest Bot AP (**0.483051**), ahead of the four-feature MLP (**0.473572**) and random forest (**0.469983**). The validation-selected ranking did not carry over to the independent test.
+- **Operational caution:** a threshold meeting FPR <= 5% on validation can exceed 5% on test. At its frozen 5%-budget threshold, logistic regression produced **7.13% test FPR**, whereas the four-feature MLP produced **4.79% test FPR**, with **15.21% Bot recall**.
 
-**Current feature scope:** Five profile-derived numerical features. Textual and network-based model components remain planned work.
+See [the research report](docs/research_report.md) for methods, results, limitations, and interpretations; see [the script inventory](docs/script_inventory.md) for execution entry points and cleanup rationale.
 
-## Project Structure
+## Dataset and splits
 
-```text
-SocialBotLab/
-├── .github/workflows/tests.yml
-├── experiments/
-│   └── train_mlp.py
-├── src/
-│   ├── socialbotlab/
-│   │   ├── data/
-│   │   │   ├── dataset.py
-│   │   │   └── preprocessing.py
-│   │   ├── models/mlp.py
-│   │   ├── training/trainer.py
-│   │   └── evaluation/metrics.py
-│   └── [legacy exploration scripts]
-├── tests/
-├── results/
-│   └── mlp_baseline_seed42.json
-├── pyproject.toml
-└── README.md
-```
+Experiments use [TwiBot-22](https://github.com/LuoUndergradXJTU/TwiBot-22), with official split assignments:
 
-## Installation
+| Split | Users | Bots | Bot prevalence |
+|---|---:|---:|---:|
+| Train | 700,000 | 54,586 | 7.80% |
+| Validation | 200,000 | 55,913 | 27.96% |
+| Test | 100,000 | 29,444 | 29.44% |
 
-Python 3.13 is used for the current development and CI environments.
+Raw data and processed data are distributed separately and are excluded from Git. Follow the [dataset preparation guide](data/README.md); the main expected input is `data/processed/profile_features_labeled.csv`.
 
-```bash
-git clone https://github.com/Tobiassssld/SocialBotLab.git
-cd SocialBotLab
-
-python -m venv .venv
-```
-
-Activate the virtual environment:
-
-Windows PowerShell:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-Linux/macOS:
-
-```bash
-source .venv/bin/activate
-```
-
-Install the project:
-
-```bash
-python -m pip install -e ".[dev]"
-```
-
-For CPU-only environments, install a CPU build of PyTorch following the official PyTorch installation instructions. The CI workflow provides a tested Linux CPU setup.
-
-## Dataset
-
-Experiments use [TwiBot-22](https://github.com/LuoUndergradXJTU/TwiBot-22), a Twitter bot detection benchmark published at NeurIPS 2022.
-
-
-### End-to-End Data Preparation
-
-After obtaining TwiBot-22 from the official source, place
-`user.json`, `label.csv`, and `split.csv` under `data/twibot22/`.
-
-Extract profile features:
+The data extraction and merging scripts are:
 
 ```bash
 python -m experiments.extract_profiles
-```
-
-Merge extracted features with labels and official splits:
-
-```bash
 python -m experiments.build_dataset
 ```
 
-Train and evaluate the MLP:
+## Features and preprocessing
 
-```bash
-python -m experiments.train_mlp --epochs 5 --seed 42
-```
-
-The complete data preparation pipeline was verified against
-the original processed dataset, with matching user IDs,
-feature values, labels, and split assignments across
-1,000,000 records.
-
-Raw datasets are excluded from version control.
-
-
-The official dataset is obtained separately under its access conditions. Dataset files are excluded from this repository.
-
-The MLP experiment expects a locally prepared CSV:
-
-```text
-data/processed/profile_features_labeled.csv
-```
-
-Required columns:
-
-```text
-id,followers_count,following_count,tweet_count,listed_count,label,split
-```
-
-Labels are `human` and `bot`. Training and validation use the official `train` and `val` assignments.
-
-See `data/README.md` for preparation details.
-
-## Feature Engineering
-
-The current baseline uses:
+Five features are available:
 
 1. `followers_count`
 2. `following_count`
 3. `tweet_count`
 4. `listed_count`
-5. `following_follower_ratio`
+5. `following_follower_ratio = (following_count + 1) / (followers_count + 1)`
 
-The ratio is calculated as:
+The MLP and classical baselines use `log1p` and a `StandardScaler` fitted **only on training data**, then applied unchanged to validation/test. Four-feature ablations exclude one selected feature while preserving the original training and split conditions. Note that `following_follower_ratio` is derived from the first two count features; leave-one-out ablations therefore measure **conditional** contribution, not independent causal importance.
 
-```python
-(following_count + 1) / (followers_count + 1)
-```
+## Installation
 
-All five features undergo `log1p` transformation followed by standardization.
-
-The StandardScaler is fitted exclusively on training samples and reused for validation.
-
-## Run the MLP Baseline
-
-Once the processed dataset is available:
+Tested with Python 3.13 (Python >= 3.11 is declared in `pyproject.toml`).
 
 ```bash
+python -m venv .venv
+# Windows PowerShell: .\.venv\Scripts\Activate.ps1
+# Linux/macOS: source .venv/bin/activate
+python -m pip install -e ".[dev]"
+python -m pytest -q
+```
+
+For CPU-only installations, follow the current PyTorch CPU installation guidance. The GitHub Actions workflow runs the project tests on Linux with CPU PyTorch.
+
+## Reproducing the development experiments
+
+Run commands from the repository root, after preparing the dataset:
+
+```bash
+# Baseline MLP, five epochs, seed 42
 python -m experiments.train_mlp --epochs 5 --seed 42
+
+# Unweighted vs. class-weighted MLP, five seeds
+python -m experiments.run_multiseed
+python -m experiments.summarize_multiseed
+
+# Multi-seed leave-one-feature-out ablation
+python -m experiments.run_ablation
+python -m experiments.analyze_ablation_thresholds
+
+# Feature distribution, correlations, paired prediction diagnostics
+python -m experiments.diagnose_features
+python -m experiments.analyze_paired_errors
+
+# Single-seed classical ML model comparison and cross-model ablation
+python -m experiments.compare_baselines
+python -m experiments.compare_feature_sets
 ```
 
-Additional arguments include:
+Several analyses consume checkpoint and CSV files generated by earlier commands. The canonical five MLP seeds are **42, 101, 202, 303, 404**. The baseline MLP uses 5 epochs, batch size 256, hidden dimension 16, Adam with learning rate 0.001, and unweighted cross-entropy unless specified otherwise. The classical models use the same five-feature preprocessing and unweighted training in the primary comparison; their comparison is **single-seed and not a hyperparameter search**.
 
-```bash
-python -m experiments.train_mlp \
-  --epochs 10 \
-  --batch-size 256 \
-  --learning-rate 0.001 \
-  --hidden-dim 32 \
-  --seed 42 \
-  --device cpu \
-  --output-path results/mlp_experiment.json
-```
+## Official test: frozen protocol
 
-The experiment produces:
+The final test was performed **once** after specifying candidates and thresholds based on validation results. The historical freeze and test records are in:
 
-- A JSON record containing configuration, losses, and validation metrics
-- A `.pt` checkpoint containing model parameters and preprocessing statistics
+- [`reports/frozen_protocol.json`](reports/frozen_protocol.json)
+- [`reports/official_test_results.csv`](reports/official_test_results.csv)
 
-Checkpoints are excluded from Git by default.
+`experiments/final_test.py` implements the original two-stage protocol (`--freeze` then `--evaluate`) and deliberately blocks a second evaluation when the final results already exist. **Do not remove the historical outputs merely to re-run model selection or tune against the test set.**
 
-## Validation Results
+The frozen manifest records SHA-256 digests of the source dataset and all three selected model artifacts. The MLP checkpoints remain present in historical Git commits, but the original logistic-regression and random-forest `.joblib` files are not tracked; exact byte-for-byte reproduction of the original frozen test requires those original local artifacts. Independently retrained estimators do not automatically satisfy the historical hash checks.
 
-The following results are from the current modular MLP baseline, using seed 42, five epochs, Adam, and unweighted CrossEntropyLoss.
+### Frozen test results
 
-| Metric | Validation result |
-|---|---:|
-| Bot F1 | 0.000143 |
-| Macro F1 | 0.418786 |
-| Bot Average Precision | 0.412743 |
-| True Positives | 4 |
-| False Positives | 25 |
-| False Negatives | 55,909 |
-| True Negatives | 144,062 |
+| Model | Test Bot AP | F1 at validation-selected best-F1 threshold | Recall at validation-selected FPR<=5% threshold | Actual test FPR at that threshold |
+|---|---:|---:|---:|---:|
+| MLP, drop `tweet_count` | 0.473572 | 0.534803 | 0.152119 | 0.047934 |
+| Logistic regression, all five | **0.483051** | 0.532396 | **0.222320** | **0.071333 (over budget)** |
+| Random forest, all five | 0.469983 | **0.537300** | 0.114251 | 0.038778 |
 
-Dataset partition sizes:
+The FPR<=5% requirement was imposed **on validation**. Its test FPR is an observed outcome, not a guaranteed constraint. The best-F1 thresholds have test FPRs around 47–49%, which limits their suitability for low-false-positive operations.
 
-| Split | Samples | Bots |
-|---|---:|---:|
-| Train | 700,000 | 54,586 |
-| Validation | 200,000 | 55,913 |
+## Project organization
 
-The model predicts very few accounts as bots at the default decision threshold, resulting in extremely low bot recall and F1. Average Precision provides a separate assessment of score ranking across thresholds.
+- `src/socialbotlab/`: reusable feature preprocessing, datasets, model, training, and evaluation logic.
+- `experiments/`: reproducible experiment entry points and research analyses.
+- `tests/`: unit and smoke tests.
+- `reports/`: selected versioned research results and the frozen test protocol.
+- `results/`: generated experiment outputs and local model artifacts.
+- `legacy/`: historical exploratory scripts.
+- `docs/`: research report and script-maintenance inventory.
 
-These results represent an initial, unoptimized baseline and are retained to support subsequent controlled experiments.
+Some generated outputs appear in both `results/` and `reports/` because the former is the script output location while the latter is the public reporting snapshot. Keep the final frozen protocol and official test results intact.
 
-The official test split has not been used for model selection or the reported validation metrics.
+## Scope and limitations
 
-Full experiment metadata is available in `results/mlp_baseline_seed42.json`.
+The current implementation uses profile counts only; it is not a full text-graph or production social bot detector. The train/validation/test partitions differ substantially in class prevalence and feature distributions. Five-seed variability is available for MLP ablations, while comparisons with logistic regression and random forest were run only at seed 42 with fixed hyperparameters. Threshold selection and model selection use validation data, so validation metrics are optimistically selected; the official test metrics provide the independent evaluation for the frozen selection. Statistical significance and causal feature attribution have not been established.
 
+## Citation
 
-## Automated Testing
-
-```bash
-python -m pytest tests/ -q
-```
-
-The current test suite contains 27 tests covering:
-
-- Profile extraction and preprocessing
-- Dataset merging and integrity checks
-- Train/validation data preparation
-- MLP forward propagation and parameter updates
-- Evaluation metrics
-- End-to-end data and model pipeline smoke tests
-
-Legacy exploratory scripts and their historical tests are
-preserved separately under `legacy/`.
-
-GitHub Actions runs the production test suite with Python
-3.13 and CPU-only PyTorch.
-
-
-[//]: # (## Research Roadmap)
-
-[//]: # ()
-[//]: # (- [x] Profile feature engineering)
-
-[//]: # (- [x] Initial Logistic Regression exploration)
-
-[//]: # (- [x] Modular PyTorch MLP baseline)
-
-[//]: # (- [x] Experiment metrics and checkpoint artifacts)
-
-[//]: # (- [x] Automated CI testing)
-
-[//]: # (- [ ] Class-weighted training)
-
-[//]: # (- [ ] Decision-threshold analysis)
-
-[//]: # (- [ ] Multi-seed evaluation)
-
-[//]: # (- [ ] Feature ablation and error analysis)
-
-[//]: # (- [ ] Network-based features and graph analysis)
-
-[//]: # (- [ ] Textual and behavioural feature integration)
-
-[//]: # (- [ ] Consolidated research comparison and reporting)
-
-## Reproducibility Notes
-
-Random seeds and experiment parameters are recorded, and the data pipeline avoids fitting preprocessing statistics on validation samples.
-
-Results can vary across hardware, software versions, and numerical backends. Exact cross-platform deterministic reproduction is not yet guaranteed.
-
-The project includes reusable modules and reproducible experiments from an already prepared feature CSV. Full raw-data extraction is still being consolidated into the new pipeline.
-
-## Dataset Reference
-
-Feng, S. et al. (2022). *TwiBot-22: Towards Graph-Based Twitter Bot Detection*. NeurIPS Datasets and Benchmarks.
-
-- [Paper](https://arxiv.org/abs/2206.04564)
-- [Official repository](https://github.com/LuoUndergradXJTU/TwiBot-22)
-- [Project website](https://twibot22.github.io/)
-
-## Project Status
-
-Active independent research and engineering development.
+Feng, S., et al. (2022). *TwiBot-22: Towards Graph-Based Twitter Bot Detection*. NeurIPS Datasets and Benchmarks. [Paper](https://arxiv.org/abs/2206.04564) · [Benchmark](https://github.com/LuoUndergradXJTU/TwiBot-22).
